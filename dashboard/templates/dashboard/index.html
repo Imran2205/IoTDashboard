@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ company.name }} Dashboard</title>
+  <style>
+    :root {
+      --bg: #111417;
+      --panel: #1a1f24;
+      --line: rgba(171, 208, 255, 0.18);
+      --text: #eef7ff;
+      --muted: #9cb2c8;
+      --green: #43f39e;
+      --red: #ff667f;
+      --amber: #ffc66d;
+      --gray: #95a1af;
+      --chip: #242c34;
+      --shadow: 0 14px 34px rgba(0, 0, 0, 0.3);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", "Trebuchet MS", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 0%, #183149 0%, transparent 34%),
+        radial-gradient(circle at 100% 40%, #2b2437 0%, transparent 30%),
+        linear-gradient(180deg, #101316, #0c0f12);
+      min-height: 100vh;
+    }
+
+    .page { width: min(1500px, 96vw); margin: clamp(10px, 1.6vw, 24px) auto; }
+    .panel {
+      border: 1px solid var(--line);
+      background: linear-gradient(170deg, rgba(26,31,36,.96), rgba(17,21,25,.96));
+      border-radius: clamp(12px, 1.2vw, 18px);
+      box-shadow: var(--shadow);
+      padding: clamp(12px, 1.8vw, 24px);
+    }
+
+    .topbar, .controls, .card-footer { display:flex; flex-wrap:wrap; gap:12px; }
+    .topbar { align-items:center; justify-content:space-between; }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.4rem, 3vw, 3rem);
+      font-weight: 800;
+      letter-spacing: .3px;
+      background: linear-gradient(90deg, #d6f5ff, #8ac6ff);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+    .brand p {
+      margin: 6px 0 0;
+      color: #78a8da;
+      text-transform: uppercase;
+      letter-spacing: clamp(1px, .2vw, 3px);
+      font-size: clamp(.78rem, 1.2vw, 1.05rem);
+    }
+
+    .meta { display:flex; gap:10px; flex-wrap:wrap; justify-content:flex-end; }
+    .pill {
+      border: 1px solid rgba(157, 210, 255, 0.25);
+      background: #1c252e;
+      color: #cde9ff;
+      border-radius: 999px;
+      padding: clamp(7px, .9vw, 12px) clamp(12px, 1.2vw, 18px);
+      font-weight: 700;
+      font-size: clamp(.86rem, 1.1vw, 1.02rem);
+      white-space: nowrap;
+    }
+    .sync::before {
+      content:""; width:9px; height:9px; border-radius:999px; background: var(--green);
+      display:inline-block; margin-right:8px; box-shadow: 0 0 12px rgba(67,243,158,.9);
+    }
+
+    .separator { height:1px; background: var(--line); margin: clamp(12px,1.4vw,20px) 0; }
+    .controls { align-items:center; justify-content:space-between; }
+    .search {
+      background: #121920;
+      border: 1px solid rgba(160, 205, 255, 0.2);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 11px 14px;
+      width: min(560px, 100%);
+      min-width: min(320px, 100%);
+      font-size: clamp(.94rem, 1.2vw, 1.2rem);
+      outline: none;
+    }
+
+    .chips { display:flex; flex-wrap:wrap; gap:8px; justify-content:flex-end; flex:1; }
+    .chip {
+      background: var(--chip);
+      border: 1px solid rgba(166, 205, 243, 0.22);
+      border-radius: 999px;
+      padding: clamp(6px, .9vw, 10px) clamp(11px, 1.2vw, 16px);
+      font-size: clamp(.8rem, 1vw, 1rem);
+      font-weight: 700;
+      color: var(--muted);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .chip.active { color: #fff; border-color: rgba(227, 242, 255, .55); }
+    .chip.running { color: var(--green); }
+    .chip.stopped { color: var(--red); }
+    .chip.idle { color: var(--amber); }
+    .chip.offline { color: var(--gray); }
+
+    .grid {
+      margin-top: clamp(14px, 1.4vw, 22px);
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 360px), 1fr));
+      gap: clamp(12px, 1.4vw, 20px);
+    }
+
+    .machine-card {
+      border: 1px solid rgba(182, 209, 239, 0.22);
+      border-radius: clamp(12px,1.2vw,18px);
+      padding: clamp(12px,1.4vw,18px);
+      box-shadow: inset 0 0 0 1px rgba(230,242,255,.03), var(--shadow);
+      min-width: 0;
+      position: relative;
+      overflow: hidden;
+    }
+    .variant-a { background: linear-gradient(145deg, #202e3a, #162029); }
+    .variant-b { background: linear-gradient(145deg, #2b2335, #1c1825); }
+    .variant-c { background: linear-gradient(145deg, #1f342d, #14241f); }
+
+    .machine-head { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom: 10px; }
+    .machine-id { margin:0; color:#d6ebff; font-size: clamp(1.15rem, 2vw, 2rem); font-weight:800; line-height:1.1; }
+    .state { border-radius: 999px; padding: 4px 10px; border: 1px solid currentColor; font-size: clamp(.72rem,.9vw,.85rem); font-weight: 800; white-space:nowrap; }
+
+    .row-two {
+      display: grid;
+      grid-template-columns: 1.3fr .7fr;
+      gap: 10px;
+      margin-bottom: 10px;
+      align-items: stretch;
+    }
+
+    .rpm-block {
+      border: 1px solid rgba(175, 214, 255, .23);
+      border-radius: 12px;
+      padding: 10px;
+      background: rgba(7, 14, 20, .3);
+    }
+    .rpm-label { color: var(--muted); font-size: .76rem; text-transform: uppercase; letter-spacing: .8px; }
+    .rpm-value { font-size: clamp(1.7rem, 3vw, 2.5rem); font-weight: 900; color: #55e6ff; line-height: 1.05; }
+
+    .spark {
+      height: 58px;
+      margin-top: 8px;
+      border-radius: 8px;
+      background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0));
+      position: relative;
+      overflow: hidden;
+    }
+    .spark::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(100deg, transparent 0 10%, rgba(93,226,255,.6) 35%, transparent 70%);
+      transform: translateX(-100%);
+      animation: sweep 3s infinite;
+    }
+
+    @keyframes sweep {
+      to { transform: translateX(120%); }
+    }
+
+    .status-stack {
+      border: 1px solid rgba(175, 214, 255, .23);
+      border-radius: 12px;
+      background: rgba(7, 14, 20, .3);
+      padding: 10px;
+      display: grid;
+      gap: 7px;
+      align-content: start;
+    }
+    .mini { display:flex; justify-content:space-between; font-size: .85rem; }
+
+    .metrics-grid {
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .metric {
+      background: rgba(9, 15, 21, .33);
+      border: 1px solid rgba(171, 208, 255, 0.18);
+      border-radius: 10px;
+      padding: 9px;
+      min-width: 0;
+    }
+    .label { color: var(--muted); text-transform: uppercase; font-size: .7rem; letter-spacing: .8px; }
+    .value { font-size: clamp(1.05rem, 1.8vw, 1.4rem); font-weight: 800; color: #d9efff; white-space: nowrap; }
+
+    .card-footer { justify-content:space-between; align-items:center; margin-top: 12px; }
+    .sync-time { color: #c8dff6; font-size: clamp(.8rem, 1.1vw, 1.03rem); font-weight: 700; word-break: break-word; }
+    .btn {
+      border: 0; border-radius: 10px; background: linear-gradient(135deg, #4d8dff, #5d66ff);
+      color: #f4f8ff; text-decoration:none; font-weight:800;
+      padding: clamp(8px, .9vw, 11px) clamp(12px,1.3vw,16px); font-size: clamp(.9rem, 1.05vw, 1.06rem);
+      white-space: nowrap;
+    }
+
+    .empty { margin-top: 16px; border: 1px dashed rgba(171, 208, 255, 0.32); border-radius: 14px; padding: 18px; color: var(--muted); }
+    footer {
+      margin-top: clamp(16px,2vw,28px); padding-top: clamp(12px,1.6vw,20px);
+      border-top: 1px solid var(--line); text-align:center; color:#9eb1c4;
+      text-transform: uppercase; letter-spacing: 1.3px; font-size: clamp(.7rem, .95vw, .88rem);
+    }
+
+    @media (max-width: 900px) {
+      .controls { align-items: stretch; }
+      .search { min-width: 100%; width: 100%; }
+      .chips { justify-content: flex-start; }
+    }
+
+    @media (max-width: 640px) {
+      .machine-head { flex-direction: column; align-items: flex-start; }
+      .row-two { grid-template-columns: 1fr; }
+      .card-footer { flex-direction: column; align-items: flex-start; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="panel">
+      <div class="topbar">
+        <div class="brand">
+          <h1>{{ company.name }}</h1>
+          <p>Industrial Telemetry Control Surface</p>
+        </div>
+        <div class="meta">
+          <span class="pill">Operations View</span>
+          <span class="pill sync" id="sync-text">0 Devices Synchronized</span>
+          <a class="btn" href="/api/telemetry/{{ company.url_code }}/export-csv/">Export CSV</a>
+          <a class="btn" href="/api/telemetry/{{ company.url_code }}/export-daily-summary/">Daily Summary</a>
+        </div>
+      </div>
+
+      <div class="separator"></div>
+
+      <div class="controls">
+        <input id="search-input" class="search" type="text" placeholder="Search machine ID..." />
+        <div class="chips">
+          <button class="chip running" data-filter="RUNNING">RUNNING <span id="count-running">0</span></button>
+          <button class="chip stopped" data-filter="STOPPED">STOPPED <span id="count-stopped">0</span></button>
+          <button class="chip idle" data-filter="IDLE">IDLE <span id="count-idle">0</span></button>
+          <button class="chip offline" data-filter="OFFLINE">OFFLINE <span id="count-offline">0</span></button>
+          <button class="chip active" data-filter="ALL">ALL UNITS <span id="count-all">0</span></button>
+        </div>
+      </div>
+
+      <div id="machine-grid" class="grid"></div>
+      <div id="empty" class="empty" style="display:none;">No machines found for this filter/search.</div>
+
+      <footer>Proprietary &amp; Confidential | Live ESP Telemetry</footer>
+    </section>
+  </main>
+
+  <script>
+    const grid = document.getElementById("machine-grid");
+    const empty = document.getElementById("empty");
+    const searchInput = document.getElementById("search-input");
+    const syncText = document.getElementById("sync-text");
+    const companyCode = "{{ company.url_code|escapejs }}";
+
+    const counts = {
+      RUNNING: document.getElementById("count-running"),
+      STOPPED: document.getElementById("count-stopped"),
+      IDLE: document.getElementById("count-idle"),
+      OFFLINE: document.getElementById("count-offline"),
+      ALL: document.getElementById("count-all"),
+    };
+
+    const chips = [...document.querySelectorAll(".chip")];
+    const variants = ["variant-a", "variant-b", "variant-c"];
+    let activeFilter = "ALL";
+    let machines = [];
+
+    function statusFromRpm(rpm, stopped = false) {
+      if (stopped) return "STOPPED";
+      if (rpm === 0) return "IDLE";
+      return "RUNNING";
+    }
+
+    function statusColor(status) {
+      if (status === "RUNNING") return "var(--green)";
+      if (status === "STOPPED") return "var(--red)";
+      if (status === "IDLE") return "var(--amber)";
+      return "var(--gray)";
+    }
+
+    function formatTs(ts) {
+      return new Date(ts).toLocaleString();
+    }
+
+    function summarize() {
+      const c = { RUNNING: 0, STOPPED: 0, IDLE: 0, OFFLINE: 0, ALL: machines.length };
+      for (const m of machines) c[m.status]++;
+      counts.RUNNING.textContent = c.RUNNING;
+      counts.STOPPED.textContent = c.STOPPED;
+      counts.IDLE.textContent = c.IDLE;
+      counts.OFFLINE.textContent = c.OFFLINE;
+      counts.ALL.textContent = c.ALL;
+      syncText.textContent = `${c.ALL} Devices Synchronized`;
+    }
+
+    function render() {
+      const q = searchInput.value.trim().toLowerCase();
+      const filtered = machines.filter((m) => {
+        const passFilter = activeFilter === "ALL" || m.status === activeFilter;
+        const passSearch = !q || m.machine_id.toLowerCase().includes(q);
+        return passFilter && passSearch;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = "";
+        empty.style.display = "block";
+        return;
+      }
+
+      empty.style.display = "none";
+
+      grid.innerHTML = filtered.map((m, i) => {
+        const variant = variants[i % variants.length];
+        return `
+          <article class="machine-card ${variant}">
+            <div class="machine-head">
+              <h2 class="machine-id">Machine ${m.machine_id}</h2>
+              <span class="state" style="color:${statusColor(m.status)}">${m.status}</span>
+            </div>
+
+            <div class="row-two">
+              <div class="rpm-block">
+                <div class="rpm-label">Live RPM</div>
+                <div class="rpm-value">${m.rpm}</div>
+                <div class="spark"></div>
+              </div>
+              <div class="status-stack">
+                <div class="mini"><span>Samples</span><strong>${m.today_count}</strong></div>
+                <div class="mini"><span>Stopped</span><strong>${m.stopped ? "Yes" : "No"}</strong></div>
+                <div class="mini"><span>Health</span><strong>${m.status === "OFFLINE" ? "No Link" : "Online"}</strong></div>
+              </div>
+            </div>
+
+            <div class="metrics-grid">
+              <div class="metric">
+                <div class="label">Run Time</div>
+                <div class="value">${m.run_time}</div>
+              </div>
+              <div class="metric">
+                <div class="label">Stop Time</div>
+                <div class="value" style="color: var(--red);">${m.stop_time}</div>
+              </div>
+            </div>
+
+            <div class="card-footer">
+              <div class="sync-time">Last Sync: ${formatTs(m.recorded_at)}</div>
+              <a class="btn" href="#">Details</a>
+            </div>
+          </article>
+        `;
+      }).join("");
+    }
+
+    function enrich(raw) {
+      return raw.map((item) => {
+        const rpm = Number(item.rpm || 0);
+        const stopped = Boolean(item.stopped);
+        const status = item.status || statusFromRpm(rpm, stopped);
+        return {
+          machine_id: item.machine_id,
+          rpm,
+          stopped,
+          recorded_at: item.recorded_at,
+          status,
+          today_count: item.today_count ?? 0,
+          run_time: item.run_time ?? "00h 00m",
+          stop_time: item.stop_time ?? "00h 00m",
+        };
+      });
+    }
+
+    async function refreshData() {
+      try {
+        const response = await fetch(`/api/telemetry/${companyCode}/latest/`, { cache: "no-store" });
+        if (!response.ok) return;
+        const payload = await response.json();
+        machines = enrich(payload.latest || []);
+        summarize();
+        render();
+      } catch (_) {
+      }
+    }
+
+    chips.forEach((chip) => {
+      chip.addEventListener("click", () => {
+        activeFilter = chip.dataset.filter;
+        chips.forEach((c) => c.classList.remove("active"));
+        chip.classList.add("active");
+        render();
+      });
+    });
+
+    searchInput.addEventListener("input", render);
+
+    refreshData();
+    setInterval(refreshData, 3000);
+  </script>
+</body>
+</html>
